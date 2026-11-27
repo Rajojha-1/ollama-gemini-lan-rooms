@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ollama & Gemini Room Hub</title>
+  
+  <!-- Local Highlight.js CSS -->
+  <link rel="stylesheet" href="/github-dark.min.css">
+  
+  <!-- Local Marked.js and Highlight.js -->
+  <script src="/marked.min.js"></script>
+  <script src="/highlight.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0d1117;
+      --bg-card: #161b22;
+      --bg-input: #21262d;
+      --border-color: #30363d;
+      --text-main: #f0f6fc;
+      --text-muted: #8b949e;
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --gemini-gradient: linear-gradient(135deg, #3b82f6, #a855f7, #ec4899);
+      --accent: #238636;
+      --danger: #da3633;
+      --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: var(--font-family);
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 10;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--gemini-gradient);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: bold;
+      font-size: 1rem;
+      box-shadow: 0 2px 8px rgba(168, 85, 247, 0.3);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+      color: #fff;
+    }
+
+    .header-middle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      user-select: none;
+      transition: 0.15s;
+    }
+
+    .pill:hover {
+      border-color: var(--primary);
+    }
+
+    .pill-green {
+      background: rgba(35, 134, 54, 0.15);
+      border-color: rgba(35, 134, 54, 0.4);
+      color: #3fb950;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    select, button, input {
+      font-family: inherit;
+    }
+
+    .custom-select {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+
+    .btn:hover {
+      background: #2b313a;
+      border-color: #484f58;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-danger {
+      color: #f85149;
+    }
+    .btn-danger:hover {
+      background: rgba(218, 54, 51, 0.15);
+      border-color: #da3633;
+    }
+
+    /* Sub-header info bar */
+    .room-bar {
+      background: #11141a;
+      border-bottom: 1px solid var(--border-color);
+      padding: 6px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .room-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Chat Area */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scroll-behavior: smooth;
+    }
+
+    .container {
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Message Rows */
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 88%;
+      width: fit-content;
+      animation: fadeIn 0.15s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.self {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.other {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-row.ai {
+      align-self: flex-start;
+      align-items: flex-start;
+      max-width: 96%;
+      width: 100%;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      padding: 0 4px;
+    }
+
+    .user-badge {
+      font-weight: 600;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+    }
+
+    .msg-bubble {
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .msg-row.self .msg-bubble {
+      background: #312e81;
+      border: 1px solid #4338ca;
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+
+    .msg-row.other .msg-bubble {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-bottom-left-radius: 3px;
+    }
+
+    .msg-row.ai .msg-bubble {
+      background: #161b22;
+      border: 1px solid #30363d;
+      color: var(--text-main);
+      width: 100%;
+      border-bottom-left-radius: 3px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+    }
+
+    /* ChatGPT Style Markdown Body */
+    .markdown-body {
+      color: #e6edf3;
+      font-size: 0.94rem;
+      line-height: 1.65;
+    }
+
+    .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+      margin-top: 14px;
+      margin-bottom: 8px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #fff;
+    }
+    .markdown-body h1 { font-size: 1.35rem; border-bottom: 1px solid var(--border-color); padding-bottom: 6px; }
+    .markdown-body h2 { font-size: 1.2rem; border-bottom: 1px solid #21262d; padding-bottom: 4px; }
+    .markdown-body h3 { font-size: 1.05rem; }
+    .markdown-body h4 { font-size: 0.95rem; }
+
+    .markdown-body p {
+      margin-bottom: 10px;
+    }
+    .markdown-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .markdown-body ul, .markdown-body ol {
+      margin-left: 22px;
+      margin-bottom: 10px;
+    }
+    .markdown-body li {
+      margin-bottom: 4px;
+    }
+
+    .markdown-body strong {
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .markdown-body blockquote {
+      border-left: 3px solid var(--primary);
+      background: rgba(99, 102, 241, 0.05);
+      padding: 6px 14px;
+      margin: 10px 0;
+      color: var(--text-muted);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .markdown-body hr {
+      border: 0;
+      height: 1px;
+      background: var(--border-color);
+      margin: 14px 0;
+    }
+
+    /* Tables */
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 0.88rem;
+    }
+    .markdown-body th, .markdown-body td {
+      border: 1px solid var(--border-color);
+      padding: 8px 12px;
+      text-align: left;
+    }
+    .markdown-body th {
+      background: #21262d;
+      color: #fff;
+      font-weight: 600;
+    }
+    .markdown-body tr:nth-child(even) {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Inline Code */
+    .markdown-body :not(pre) > code {
+      background: rgba(110, 118, 129, 0.25);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      color: #f0883e;
+    }
+
+    /* ChatGPT-style Code Block Container */
+    .code-block-container {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      margin: 12px 0;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .code-block-header {
+      background: #161b22;
+      border-bottom: 1px solid #21262d;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .code-lang {
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-family: ui-monospace, monospace;
+    }
+
+    .copy-code-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.74rem;
+      padding: 3px 6px;
+      border-radius: 4px;
+      transition: 0.15s;
+    }
+    .copy-code-btn:hover {
+      background: #21262d;
+      color: var(--text-main);
+    }
+
+    .code-block-container pre {
+      margin: 0;
+      padding: 12px 14px;
+      overflow-x: auto;
+      background: transparent;
+    }
+
+    .code-block-container code {
+      font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      background: transparent !important;
+      padding: 0 !important;
+    }
+
+    /* Message Action Bar (Copy Entire Message) */
+    .msg-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .action-btn-pill {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: 0.15s;
+    }
+    .action-btn-pill:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+    }
+
+    /* Uploaded Image inside Chat Bubble */
+    .chat-img-thumb {
+      max-width: 280px;
+      max-height: 280px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      display: block;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      transition: transform 0.15s;
+    }
+    .chat-img-thumb:hover {
+      transform: scale(1.02);
+    }
+
+    /* System notification in chat */
+    .system-notice {
+      align-self: center;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin: 4px 0;
+    }
+
+    /* Footer Input */
+    footer {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      padding: 10px 16px;
+      flex-shrink: 0;
+    }
+
+    .input-wrapper {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Selected Image Preview above text box */
+    .image-preview-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 6px 12px;
+      width: fit-content;
+    }
+
+    .image-preview-bar.active {
+      display: inline-flex;
+    }
+
+    .preview-thumbnail {
+      width: 44px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+    }
+
+    .preview-info {
+      font-size: 0.78rem;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .preview-tag {
+      font-size: 0.7rem;
+      color: #ec4899;
+      font-weight: 600;
+    }
+
+    .remove-img-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+    }
+    .remove-img-btn:hover {
+      color: var(--danger);
+    }
+
+    .input-box {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 8px 12px;
+      align-items: flex-end;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--primary);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 0.93rem;
+      resize: none;
+      max-height: 140px;
+      min-height: 24px;
+      line-height: 1.4;
+      font-family: inherit;
+    }
+
+    .icon-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #2b313a;
+      color: var(--text-main);
+    }
+
+    .send-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: 0.15s;
+    }
+
+    .send-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 22px;
+      max-width: 440px;
+      width: 100%;
+    }
+
+    .modal-card h3 {
+      margin-bottom: 8px;
+      font-size: 1.15rem;
+    }
+
+    .modal-card p {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .modal-card input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      padding: 10px 12px;
+      border-radius: 8px;
+      color: #fff;
+      margin-bottom: 14px;
+      outline: none;
+      font-size: 0.92rem;
+    }
+
+    .modal-card input:focus {
+      border-color: var(--primary);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+      header {
+        padding: 8px 10px;
+      }
+      .brand-title {
+        display: none;
+      }
+      .custom-select {
+        max-width: 105px;
+      }
+      .pill {
+        padding: 4px 8px;
+        font-size: 0.75rem;
+      }
+      .msg-row {
+        max-width: 95%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="brand-wrap">
+      <div class="brand-badge">✨</div>
+      <div class="brand-title">Ollama & Gemini Hub</div>
+    </div>
+
+    <!-- Middle: Room Switcher & Model -->
+    <div class="header-middle">
+      <select id="roomSelect" class="custom-select" title="Switch Room">
+        <option value="general"># General</option>
+      </select>
+      <button id="newRoomBtn" class="btn" title="Create a new room">+ Room</button>
+
+      <select id="modelSelect" class="custom-select" title="Active Model">
+        <option value="gemini-3-flash-preview">✨ Gemini 3 Flash</option>
+        <option value="llama3.2">🦙 Llama 3.2 (Local)</option>
+      </select>
+    </div>
+
+    <!-- Right: API Key, Nickname & Clear -->
+    <div class="header-right">
+      <button id="apiKeyBtn" class="btn" title="Set Google Gemini API Key">🔑 API Key</button>
+      <div id="userPill" class="pill" title="Click to change your nickname">
+        <span id="userPillName">👤 You</span>
+      </div>
+      <button id="clearRoomBtn" class="btn btn-danger" title="Clear this room's context">Clear</button>
+    </div>
+  </header>
+
+  <!-- Room Info Sub-bar -->
+  <div class="room-bar">
+    <div class="room-bar-left">
+      <span id="activeRoomLabel">📌 #general</span>
+      <span id="onlineCountLabel" class="pill-green pill" style="padding: 2px 8px; font-size: 0.72rem;">
+        <span class="dot"></span> <span id="onlineNum">1 online</span>
+      </span>
+    </div>
+    <div id="contextHint">💡 Rich Markdown, Syntax Highlighting & 1-Click Code Copy</div>
+  </div>
+
+  <!-- Messages List -->
+  <main id="chatArea">
+    <div class="container" id="messageContainer">
+      <!-- Dynamic Messages Appended Here -->
+    </div>
+  </main>
+
+  <!-- Footer Input Area -->
+  <footer>
+    <div class="input-wrapper">
+      <!-- Preview Bar for selected image -->
+      <div id="imagePreviewBar" class="image-preview-bar">
+        <img id="imagePreviewImg" class="preview-thumbnail" src="" alt="preview">
+        <div class="preview-info">
+          <span id="imagePreviewName">image.jpg</span>
+          <span class="preview-tag">✨ Analyzed with Gemini Vision</span>
+        </div>
+        <button id="removeImgBtn" class="remove-img-btn" title="Remove image">&times;</button>
+      </div>
+
+      <div class="input-box">
+        <input type="file" id="imageFileInput" accept="image/*" style="display:none;">
+        
+        <button id="attachImgBtn" class="icon-btn" title="Attach an image (or paste from clipboard)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+          </svg>
+        </button>
+
+        <textarea id="promptInput" rows="1" placeholder="Type a message or ask about code/images... (Shift+Enter for newline)"></textarea>
+
+        <button id="sendBtn" class="send-btn" title="Send message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- User Nickname Modal -->
+  <div id="userModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Choose Your Nickname</h3>
+      <p>Enter the name others in the room will see when you chat:</p>
+      <input type="text" id="nicknameInput" placeholder="e.g. Raj, Alex, Aman" maxlength="24">
+      <div class="modal-actions">
+        <button id="saveNicknameBtn" class="btn btn-primary">Join Room</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Room Modal -->
+  <div id="newRoomModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Create New Room</h3>
+      <p>Create a dedicated chatroom with its own separate context and memory:</p>
+      <input type="text" id="newRoomNameInput" placeholder="e.g. Vision Lab, Math Help, Python" maxlength="32">
+      <div class="modal-actions">
+        <button id="cancelRoomBtn" class="btn">Cancel</button>
+        <button id="createRoomBtn" class="btn btn-primary">Create & Join</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Modal -->
+  <div id="apiKeyModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>Google Gemini API Key</h3>
+      <p>Required for analyzing images and querying Gemini in the background.</p>
+      <input type="password" id="geminiApiKeyInput" placeholder="AQ.Ab8RN6...">
+      <div class="modal-actions">
+        <button id="cancelApiKeyBtn" class="btn">Cancel</button>
+        <button id="saveApiKeyBtn" class="btn btn-primary">Save Key</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State
+    let currentUser = localStorage.getItem('ollama_user') || '';
+    let currentRoom = localStorage.getItem('ollama_room') || 'general';
+    let savedApiKey = localStorage.getItem('gemini_api_key') || '';
+    let selectedImageBase64 = null;
+    let ws = null;
+    let isConnected = false;
+
+    // Elements
+    const chatArea = document.getElementById('chatArea');
+    const messageContainer = document.getElementById('messageContainer');
+    const promptInput = document.getElementById('promptInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const roomSelect = document.getElementById('roomSelect');
+    const modelSelect = document.getElementById('modelSelect');
+    const activeRoomLabel = document.getElementById('activeRoomLabel');
+    const onlineNum = document.getElementById('onlineNum');
+    const userPill = document.getElementById('userPill');
+    const userPillName = document.getElementById('userPillName');
+    const clearRoomBtn = document.getElementById('clearRoomBtn');
+
+    // Image upload elements
+    const attachImgBtn = document.getElementById('attachImgBtn');
+    const imageFileInput = document.getElementById('imageFileInput');
+    const imagePreviewBar = document.getElementById('imagePreviewBar');
+    const imagePreviewImg = document.getElementById('imagePreviewImg');
+    const imagePreviewName = document.getElementById('imagePreviewName');
+    const removeImgBtn = document.getElementById('removeImgBtn');
+
+    // Modals
+    const userModal = document.getElementById('userModal');
+    const nicknameInput = document.getElementById('nicknameInput');
+    const saveNicknameBtn = document.getElementById('saveNicknameBtn');
+
+    const newRoomBtn = document.getElementById('newRoomBtn');
+    const newRoomModal = document.getElementById('newRoomModal');
+    const newRoomNameInput = document.getElementById('newRoomNameInput');
+    const cancelRoomBtn = document.getElementById('cancelRoomBtn');
+    const createRoomBtn = document.getElementById('createRoomBtn');
+
+    const apiKeyBtn = document.getElementById('apiKeyBtn');
+    const apiKeyModal = document.getElementById('apiKeyModal');
+    const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+    const cancelApiKeyBtn = document.getElementById('cancelApiKeyBtn');
+    const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+
+    // Configure Marked with custom ChatGPT-style Code Block Renderer
+    if (typeof marked !== 'undefined') {
+      const renderer = new marked.Renderer();
+      
+      renderer.code = function(arg1, arg2) {
+        let code = '';
+        let lang = '';
+        if (typeof arg1 === 'object' && arg1 !== null) {
+          code = arg1.text || '';
+          lang = arg1.lang || '';
+        } else {
+          code = arg1 || '';
+          lang = arg2 || '';
+        }
+
+        lang = (lang || 'code').trim().toLowerCase();
+        let highlighted = code;
+
+        if (typeof hljs !== 'undefined') {
+          if (lang && hljs.getLanguage(lang)) {
+            try {
+              highlighted = hljs.highlight(code, { language: lang }).value;
+            } catch (e) {}
+          } else {
+            try {
+              highlighted = hljs.highlightAuto(code).value;
+            } catch (e) {}
+          }
+        }
+
+        return `
+          <div class="code-block-container">
+            <div class="code-block-header">
+              <span class="code-lang">${escapeHtml(lang)}</span>
+              <button class="copy-code-btn" onclick="copyCode(this)" title="Copy code to clipboard">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Copy code</span>
+              </button>
+            </div>
+            <pre><code class="hljs ${escapeHtml(lang)}">${highlighted}</code></pre>
+          </div>
+        `;
+      };
+
+      marked.setOptions({
+        renderer: renderer,
+        gfm: true,
+        breaks: true
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Copy Code Block Content
+    window.copyCode = function(button) {
+      const container = button.closest('.code-block-container');
+      const codeElem = container.querySelector('code');
+      const textToCopy = codeElem.innerText;
+
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        button.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span style="color:#10b981; font-weight:600;">Copied!</span>
+        `;
+        setTimeout(() => {
+          button.innerHTML = `
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy code</span>
+          `;
+        }, 2000);
+      }).catch(err => {
+        alert('Could not copy code: ' + err);
+      });
+    };
+
+    // Copy Entire AI Message Content
+    window.copyMessage = function(button, msgId) {
+      const row = document.getElementById(`msg-${msgId}`);
+      if (!row) return;
+      const text = row.dataset.rawContent || row.querySelector('.markdown-body').innerText;
+
+      navigator.clipboard.writeText(text).then(() => {
+        button.innerHTML = `
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span style="color:#10b981; font-weight:600;">Copied!</span>
+        `;
+        setTimeout(() => {
+          button.innerHTML = `
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy message</span>
+          `;
+        }, 2000);
+      });
+    };
+
+    function renderMarkdown(text) {
+      if (!text) return '';
+      if (typeof marked !== 'undefined') {
+        return marked.parse(text);
+      }
+      return text.replace(/\n/g, '<br>');
+    }
+
+    function getUserColor(name) {
+      const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4', '#eab308'];
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      return colors[Math.abs(hash) % colors.length];
+    }
+
+    // Auto-grow textarea
+    promptInput.addEventListener('input', () => {
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 140) + 'px';
+    });
+
+    // Enter to send
+    promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    // Image Upload Handling
+    attachImgBtn.addEventListener('click', () => {
+      imageFileInput.click();
+    });
+
+    imageFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) handleImageFile(file);
+    });
+
+    // Clipboard Paste support for images (Ctrl+V)
+    window.addEventListener('paste', (e) => {
+      const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      for (let item of items) {
+        if (item.type.indexOf('image') === 0) {
+          const blob = item.getAsFile();
+          handleImageFile(blob);
+          break;
+        }
+      }
+    });
+
+    function handleImageFile(file) {
+      if (!file.type.startsWith('image/')) {
+        alert('Please select an image file (PNG, JPG, WEBP, etc.)');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        selectedImageBase64 = e.target.result;
+        imagePreviewImg.src = selectedImageBase64;
+        imagePreviewName.textContent = file.name || 'Pasted Image';
+        imagePreviewBar.classList.add('active');
+        promptInput.focus();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    removeImgBtn.addEventListener('click', () => {
+      selectedImageBase64 = null;
+      imageFileInput.value = '';
+      imagePreviewBar.classList.remove('active');
+    });
+
+    // API Key Modal
+    apiKeyBtn.addEventListener('click', () => {
+      geminiApiKeyInput.value = savedApiKey;
+      apiKeyModal.classList.add('active');
+      geminiApiKeyInput.focus();
+    });
+
+    cancelApiKeyBtn.addEventListener('click', () => {
+      apiKeyModal.classList.remove('active');
+    });
+
+    saveApiKeyBtn.addEventListener('click', async () => {
+      const key = geminiApiKeyInput.value.trim();
+      savedApiKey = key;
+      localStorage.setItem('gemini_api_key', key);
+      try {
+        await fetch('/api/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gemini_api_key: key })
+        });
+      } catch (e) {}
+      apiKeyModal.classList.remove('active');
+      alert('Gemini API Key saved successfully!');
+    });
+
+    // Nickname Handling
+    if (!currentUser) {
+      nicknameInput.value = 'User-' + Math.floor(100 + Math.random() * 900);
+      userModal.classList.add('active');
+    } else {
+      userPillName.textContent = '👤 ' + currentUser;
+    }
+
+    saveNicknameBtn.addEventListener('click', () => {
+      const val = nicknameInput.value.trim();
+      if (!val) return;
+      currentUser = val;
+      localStorage.setItem('ollama_user', currentUser);
+      userPillName.textContent = '👤 ' + currentUser;
+      userModal.classList.remove('active');
+      connectWebSocket();
+    });
+
+    userPill.addEventListener('click', () => {
+      nicknameInput.value = currentUser;
+      userModal.classList.add('active');
+    });
+
+    // Rooms
+    newRoomBtn.addEventListener('click', () => {
+      newRoomNameInput.value = '';
+      newRoomModal.classList.add('active');
+      newRoomNameInput.focus();
+    });
+
+    cancelRoomBtn.addEventListener('click', () => {
+      newRoomModal.classList.remove('active');
+    });
+
+    createRoomBtn.addEventListener('click', async () => {
+      const name = newRoomNameInput.value.trim();
+      if (!name) return;
+      try {
+        const resp = await fetch('/api/rooms', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        });
+        const data = await resp.json();
+        newRoomModal.classList.remove('active');
+        await loadRooms();
+        switchRoom(data.id);
+      } catch (err) {
+        alert('Could not create room: ' + err.message);
+      }
+    });
+
+    roomSelect.addEventListener('change', () => {
+      switchRoom(roomSelect.value);
+    });
+
+    function switchRoom(roomId) {
+      if (roomId === currentRoom && isConnected) return;
+      currentRoom = roomId;
+      localStorage.setItem('ollama_room', currentRoom);
+      roomSelect.value = currentRoom;
+      activeRoomLabel.textContent = `📌 #${currentRoom}`;
+      messageContainer.innerHTML = '';
+      connectWebSocket();
+    }
+
+    clearRoomBtn.addEventListener('click', async () => {
+      if (!confirm(`Clear context and chat history for room #${currentRoom}?`)) return;
+      try {
+        await fetch(`/api/rooms/${currentRoom}/history`, { method: 'DELETE' });
+      } catch (err) {
+        alert('Failed to clear: ' + err.message);
+      }
+    });
+
+    async function loadRooms() {
+      try {
+        const res = await fetch('/api/rooms');
+        const rooms = await res.json();
+        roomSelect.innerHTML = '';
+        rooms.forEach(r => {
+          const opt = document.createElement('option');
+          opt.value = r.id;
+          opt.textContent = `# ${r.name} (${r.users_count})`;
+          roomSelect.appendChild(opt);
+        });
+        if (rooms.some(r => r.id === currentRoom)) {
+          roomSelect.value = currentRoom;
+        } else if (rooms.length > 0) {
+          currentRoom = rooms[0].id;
+          roomSelect.value = currentRoom;
+        }
+        activeRoomLabel.textContent = `📌 #${currentRoom}`;
+      } catch(e) {}
+    }
+
+    async function loadModels() {
+      try {
+        const res = await fetch('/api/tags');
+        const data = await res.json();
+        const models = data.models || [];
+        modelSelect.innerHTML = '';
+        models.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.value;
+          opt.textContent = m.name;
+          modelSelect.appendChild(opt);
+        });
+      } catch(e) {}
+    }
+
+    // Connect WebSocket
+    function connectWebSocket() {
+      if (!currentUser) return;
+      if (ws) ws.close();
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${protocol}//${window.location.host}/ws/${currentRoom}?user=${encodeURIComponent(currentUser)}`;
+
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        isConnected = true;
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        handleWsEvent(data);
+      };
+
+      ws.onclose = () => {
+        isConnected = false;
+        setTimeout(() => {
+          if (!isConnected) connectWebSocket();
+        }, 2500);
+      };
+    }
+
+    let activeAiBubbles = {};
+
+    function handleWsEvent(data) {
+      if (data.type === 'init') {
+        messageContainer.innerHTML = '';
+        onlineNum.textContent = `${data.online_count} online`;
+        if (data.history && data.history.length > 0) {
+          data.history.forEach(renderMessage);
+        } else {
+          renderSystemNotice(`Joined #${data.room_name}. Upload an image or ask a question!`);
+        }
+      } else if (data.type === 'user_joined') {
+        onlineNum.textContent = `${data.online_count} online`;
+        renderSystemNotice(`👋 ${data.user} joined the room`);
+      } else if (data.type === 'user_left') {
+        onlineNum.textContent = `${data.online_count} online`;
+        renderSystemNotice(`🚪 ${data.user} left the room`);
+      } else if (data.type === 'message') {
+        renderMessage(data.message);
+      } else if (data.type === 'ai_start') {
+        const bubbleObj = createAiBubble(data.msg_id, data.model, data.reply_to);
+        activeAiBubbles[data.msg_id] = { elem: bubbleObj.contentDiv, row: bubbleObj.row, text: '' };
+      } else if (data.type === 'ai_chunk') {
+        if (activeAiBubbles[data.msg_id]) {
+          activeAiBubbles[data.msg_id].text += data.delta;
+          activeAiBubbles[data.msg_id].elem.innerHTML = renderMarkdown(activeAiBubbles[data.msg_id].text);
+          activeAiBubbles[data.msg_id].row.dataset.rawContent = activeAiBubbles[data.msg_id].text;
+          chatArea.scrollTop = chatArea.scrollHeight;
+        }
+      } else if (data.type === 'ai_done') {
+        if (activeAiBubbles[data.msg_id]) {
+          activeAiBubbles[data.msg_id].elem.innerHTML = renderMarkdown(data.full_content);
+          activeAiBubbles[data.msg_id].row.dataset.rawContent = data.full_content;
+          delete activeAiBubbles[data.msg_id];
+        }
+      } else if (data.type === 'history_cleared') {
+        messageContainer.innerHTML = '';
+        renderSystemNotice('🧹 Conversation context and messages were cleared for this room.');
+      }
+    }
+
+    function renderSystemNotice(text) {
+      const div = document.createElement('div');
+      div.className = 'system-notice';
+      div.textContent = text;
+      messageContainer.appendChild(div);
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function renderMessage(msg) {
+      const isSelf = msg.user === currentUser && msg.role === 'user';
+      const isAi = msg.role === 'assistant';
+
+      const row = document.createElement('div');
+      row.className = `msg-row ${isAi ? 'ai' : (isSelf ? 'self' : 'other')}`;
+      row.id = `msg-${msg.id}`;
+      row.dataset.rawContent = msg.content || '';
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+
+      if (isAi) {
+        meta.innerHTML = `<span class="user-badge" style="background:${msg.user.includes('Gemini') ? 'linear-gradient(135deg,#3b82f6,#a855f7)' : '#4338ca'}; color:#fff;">${msg.user}</span>`;
+      } else {
+        const color = getUserColor(msg.user);
+        meta.innerHTML = `<span class="user-badge" style="background:${color}22; color:${color}; border: 1px solid ${color}44;">${isSelf ? 'You' : msg.user}</span>`;
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble';
+
+      // Uploaded image thumbnail
+      if (msg.image) {
+        const img = document.createElement('img');
+        img.src = msg.image;
+        img.className = 'chat-img-thumb';
+        img.title = 'Click to open full image';
+        img.onclick = () => window.open(msg.image, '_blank');
+        bubble.appendChild(img);
+      }
+
+      if (msg.content) {
+        const textDiv = document.createElement('div');
+        textDiv.className = isAi ? 'markdown-body' : '';
+        textDiv.innerHTML = isAi ? renderMarkdown(msg.content) : escapeHtml(msg.content).replace(/\n/g, '<br>');
+        bubble.appendChild(textDiv);
+      }
+
+      // ChatGPT Style Action Bar for AI response (Copy message)
+      if (isAi) {
+        const actionsBar = document.createElement('div');
+        actionsBar.className = 'msg-actions';
+        actionsBar.innerHTML = `
+          <button class="action-btn-pill" onclick="copyMessage(this, '${msg.id}')" title="Copy full response">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>Copy message</span>
+          </button>
+        `;
+        bubble.appendChild(actionsBar);
+      }
+
+      row.appendChild(meta);
+      row.appendChild(bubble);
+      messageContainer.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return bubble;
+    }
+
+    function createAiBubble(msgId, model, replyTo) {
+      const row = document.createElement('div');
+      row.className = 'msg-row ai';
+      row.id = `msg-${msgId}`;
+
+      const meta = document.createElement('div');
+      meta.className = 'msg-meta';
+      const isGem = model.includes('Gemini');
+      meta.innerHTML = `<span class="user-badge" style="background:${isGem ? 'linear-gradient(135deg,#3b82f6,#a855f7)' : '#4338ca'}; color:#fff;">${model}</span> <span style="font-size:0.7rem; color:var(--text-muted)">replying to ${replyTo}...</span>`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'msg-bubble';
+
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'markdown-body';
+      contentDiv.innerHTML = '<em>Thinking & formatting...</em>';
+      bubble.appendChild(contentDiv);
+
+      const actionsBar = document.createElement('div');
+      actionsBar.className = 'msg-actions';
+      actionsBar.innerHTML = `
+        <button class="action-btn-pill" onclick="copyMessage(this, '${msgId}')" title="Copy full response">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Copy message</span>
+        </button>
+      `;
+      bubble.appendChild(actionsBar);
+
+      row.appendChild(meta);
+      row.appendChild(bubble);
+      messageContainer.appendChild(row);
+      chatArea.scrollTop = chatArea.scrollHeight;
+      return { contentDiv, row };
+    }
+
+    function sendMessage() {
+      const text = promptInput.value.trim();
+      const model = modelSelect.value || 'gemini-3-flash-preview';
+      const image = selectedImageBase64;
+
+      if (!text && !image) return;
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+      ws.send(JSON.stringify({
+        action: 'chat',
+        content: text,
+        model: model,
+        image: image,
+        api_key: savedApiKey
+      }));
+
+      // Reset input
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+      if (selectedImageBase64) {
+        selectedImageBase64 = null;
+        imageFileInput.value = '';
+        imagePreviewBar.classList.remove('active');
+      }
+      promptInput.focus();
+    }
+
+    // Init
+    loadRooms().then(() => {
+      if (currentUser) connectWebSocket();
+    });
+    loadModels();
+  </script>
+</body>
+</html>

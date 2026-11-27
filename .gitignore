@@ -1,0 +1,19 @@
+# Sensitive configuration & API keys
+config.json
+.env
+*.env
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# OS metadata
+.DS_Store
+Thumbs.db
